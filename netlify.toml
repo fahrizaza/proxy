@@ -1,0 +1,21 @@
+# Situs jembatan VibeCode.
+#
+# Berkas ini ditulis untuk repo BERDIRI SENDIRI (github.com/fahrizaza/proxy),
+# jadi tidak ada `base` — akar repo inilah akar situsnya. Bila suatu saat ia
+# dideploy dari dalam monorepo, setel `base = "proxy"` di Netlify, bukan di sini.
+#
+# Tidak ada yang dibangun: Edge Function adalah satu berkas TypeScript yang
+# dijalankan Netlify apa adanya. `publish` menunjuk folder berisi satu halaman
+# supaya Netlify punya sesuatu untuk disajikan di "/".
+
+[build]
+  publish = "public"
+  command = ""
+
+# Path-nya SENGAJA meniru bentuk OpenRouter (`/v1/...`).
+#
+# Dengan begitu aplikasi cukup menukar base URL-nya, dan tidak ada satu pun
+# pemanggil di dalamnya yang perlu tahu bahwa jembatannya ada.
+[[edge_functions]]
+  path = "/v1/*"
+  function = "jembatan"
