@@ -1,7 +1,16 @@
 /**
  * Keputusan hulu: model mana dilayani penyedia mana.
  *
- * BERKAS TERPISAH DAN TANPA IMPOR, supaya bisa diuji sungguhan. `jembatan.ts`
+ * DI LUAR `netlify/edge-functions/`, DAN ITU WAJIB.
+ *
+ * Netlify memperlakukan SETIAP berkas di direktori itu sebagai edge function
+ * tersendiri, dan menuntut masing-masing meng-export default sebuah handler.
+ * Modul bantu yang diletakkan di sana menggagalkan SELURUH build dengan
+ * "Default export ... must be a function" — dan pesannya menunjuk berkas
+ * bantunya, bukan tata letaknya, sehingga sebabnya tidak terbaca dari galatnya.
+ * Terjadi 28 Agustus 2026.
+ *
+ * Juga tanpa impor, supaya bisa diuji sungguhan. `jembatan.ts`
  * mengimpor `@netlify/blobs` yang hanya ada saat dijalankan Netlify, jadi apa
  * pun yang tinggal di sana hanya bisa "diuji" dengan membaca teksnya — dan
  * pembacaan teks tidak menangkap `?? 'openrouter'` yang disisipkan seseorang di

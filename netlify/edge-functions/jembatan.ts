@@ -1,5 +1,4 @@
-import { getStore } from '@netlify/blobs';
-import { huluUntuk } from './rute.ts';
+import { huluUntuk } from '../../lib/rute.ts';
 
 /**
  * Jembatan VibeCode: satu-satunya pihak yang memegang kunci API.
@@ -173,10 +172,30 @@ interface Kuota {
   batas: number;
 }
 
+/**
+ * Toko kuota, diimpor SECARA DINAMIS.
+ *
+ * Impor statis yang gagal diselesaikan menggagalkan SELURUH edge function saat
+ * deploy — bukan hanya kuotanya. Akibatnya `/v1/*` menjawab 404 dan aplikasi
+ * tampak seolah jembatannya tidak pernah terbit, padahal yang bermasalah satu
+ * modul yang bahkan tidak wajib. Dengan impor dinamis di dalam `try`, hilangnya
+ * modul ini menurunkan kuota menjadi tidak-menegakkan, dan jalur utamanya tetap
+ * hidup.
+ */
+async function toko(): Promise<{
+  get: (k: string) => Promise<string | null>;
+  set: (k: string, v: string) => Promise<void>;
+}> {
+  const { getStore } = (await import('@netlify/blobs')) as {
+    getStore: (o: { name: string; consistency: string }) => never;
+  };
+  return getStore({ name: 'kuota', consistency: 'strong' });
+}
+
 async function bacaKuota(uid: string): Promise<Kuota> {
   const batas = Number(env('KUOTA_HARIAN')) || KUOTA_BAWAAN;
   try {
-    const store = getStore({ name: 'kuota', consistency: 'strong' });
+    const store = await toko();
     const nilai = await store.get(`${uid}/${hariIni()}`);
     return { terpakai: Number(nilai) || 0, batas };
   } catch {
@@ -189,7 +208,7 @@ async function bacaKuota(uid: string): Promise<Kuota> {
 
 async function catatPemakaian(uid: string, terpakai: number): Promise<void> {
   try {
-    const store = getStore({ name: 'kuota', consistency: 'strong' });
+    const store = await toko();
     await store.set(`${uid}/${hariIni()}`, String(terpakai + 1));
   } catch {
     // sengaja diam — lihat alasan di `bacaKuota`
